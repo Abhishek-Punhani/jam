@@ -14,11 +14,13 @@ import {
   useWalletBalanceSummary,
   type Jar as JarObject,
 } from '@/context/JamWalletInfoContext'
+import { useWalletJourneyState } from '@/hooks/useWalletJourneyState'
 import type { WalletFileName } from '@/lib/utils'
 import { cn, shortenStringMiddle, walletDisplayName } from '@/lib/utils'
 import { Balance } from './ui/jam/Balance'
 import { Spinner } from './ui/spinner'
 import { WalletJarsDetailsOverlay } from './wallet/WalletJarsDetailsOverlay'
+import { WalletJourneyCard } from './wallet/WalletJourneyCard'
 
 interface MainWalletPageProps {
   walletFileName: WalletFileName
@@ -34,6 +36,7 @@ export default function MainWalletPage({ walletFileName }: MainWalletPageProps) 
   const { isLoading, isFetching, error, refetch: refetchWalletData } = useJamWalletInfoContext()
   const { walletBalanceSummary } = useWalletBalanceSummary()
   const { jars } = useJars()
+  const { journeyState, confirmationsNeeded } = useWalletJourneyState({ walletFileName })
 
   const walletName = walletDisplayName(walletFileName)
   const walletNameTitle = shortenStringMiddle(walletName, 32)
@@ -54,7 +57,7 @@ export default function MainWalletPage({ walletFileName }: MainWalletPageProps) 
         walletFileName={walletFileName}
         selectedJarIndex={selectedJar?.jarIndex}
       />
-      <div className="flex flex-col items-center justify-center gap-8 px-4 py-12">
+      <div className="flex flex-col items-center justify-center gap-8 px-4 py-12" data-journey-state={journeyState}>
         <div className="flex w-full max-w-xl flex-col items-center justify-center gap-2">
           <p className="text-muted-foreground hover:text-foreground text-xl select-all" title={walletName}>
             {walletNameTitle}
@@ -87,6 +90,12 @@ export default function MainWalletPage({ walletFileName }: MainWalletPageProps) 
             </Button>
           </div>
         </div>
+
+        {journeyState !== 'LOADING' && journeyState !== 'RESCANNING' && (
+          <div className="w-full max-w-xl">
+            <WalletJourneyCard journeyState={journeyState} confirmationsNeeded={confirmationsNeeded} />
+          </div>
+        )}
 
         {error && (
           <Alert variant="destructive" className="mb-4 max-w-xl">
